@@ -34,6 +34,36 @@ class TransitScheduleLoader(Loader):
     raw_extension = "zip"
     max_in_flight = 1
 
+    @staticmethod
+    def write_table(
+        zf: zipfile.ZipFile,
+        table_name: str,
+        schema: pa.Schema,
+        local_path: str
+    ) -> int:
+        """"""
+
+        rows = 0
+        with (
+            zf.open(f"{table_name}.txt") as member,
+            pcsv.open_csv(
+                member,
+                read_options=pcsv.ReadOptions(block_size=16 * 1024 * 1024),
+                convert_options=pcsv.ConvertOptions(
+                    column_types=schema,
+                    include_columns=schema.names,
+                    include_missing_columns=True,
+                    null_values=[""],
+                    strings_can_be_null=True,
+                ),
+            ) as reader,
+            pq.ParquetWriter(local_path, schema, compression="zstd") as writer,
+        ):
+            for batch in reader:
+                writer.write_batch(batch)
+                rows += batch.num_rows
+        return rows
+
     def run(self) -> None:
         """"""
 
