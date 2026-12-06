@@ -1,22 +1,18 @@
 # Exclude everything
 *
 
-# Base requirements
-!pyproject.toml
-!uv.lock
-
 # Catcher
 !catcher/
 catcher/README.md
 catcher/Dockerfile
 
-# Compactor
-!compactor/
-compactor/README.md
-compactor/Dockerfile
-
+# Loader
+!loader/
+loader/README.md
+loader/Dockerfile
 
 # Never include these anywhere
+**/.venv
 **/.DS_Store
 **/__pycache__
 **/*.py[cod]

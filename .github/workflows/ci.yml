@@ -25,12 +25,14 @@ jobs:
       with:
         python-version: ${{ matrix.python-version }}
         enable-cache: true
-    - name: Install dependencies
-      run: |
-        uv sync --locked --all-packages
     - name: Lint with Ruff
       run: |
-        uv run ruff check .
-    - name: Test with pytest
+        uvx ruff==0.16.8 check .
+    - name: Sync and test catcher
       run: |
-        uv run pytest
+        uv sync --project catcher --locked
+        uv run --project catcher pytest tests/catcher
+    - name: Sync and verify loader
+      run: |
+        uv sync --project loader --locked
+        uv run --project loader python -m loader --help
