@@ -14,10 +14,11 @@ from typing import Literal
 import botocore.exceptions
 import pyarrow as pa
 import pyarrow.parquet as pq
-from base_loader import Loader
 from google.protobuf import message
 from google.transit import gtfs_realtime_pb2
-from schemas import GTFS_RT_SCHEMAS
+
+from loader.base_loader import Loader
+from loader.schemas import GTFS_RT_SCHEMAS
 
 logger = logging.getLogger(__name__)
 

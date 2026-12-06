@@ -1,8 +1,9 @@
 """Bronze loader for the vehicle_positions GTFS-RT feed."""
 
 from google.transit import gtfs_realtime_pb2
-from gtfs_rt_loader import GtfsRtLoader
-from schemas import GTFS_RT_SCHEMAS
+
+from loader.gtfs_rt_loader import GtfsRtLoader
+from loader.schemas import GTFS_RT_SCHEMAS
 
 
 class VehiclePositionsLoader(GtfsRtLoader):

@@ -13,8 +13,9 @@ from typing import ClassVar
 import pyarrow as pa
 import pyarrow.csv as pcsv
 import pyarrow.parquet as pq
-from base_loader import Loader
-from schemas import TRANSIT_SCHEDULE_SCHEMAS
+
+from loader.base_loader import Loader
+from loader.schemas import TRANSIT_SCHEDULE_SCHEMAS
 
 logger = logging.getLogger(__name__)
 
