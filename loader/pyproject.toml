@@ -1,7 +1,7 @@
 [project]
 name = "loader"
 version = "0.1.0"
-description = "Parses and loads raw GTFS-RT snapshots into bronze layer Parquet"
+description = "Loads raw GTFS-RT and GTFS Static feeds into bronze Parquet and archive tarballs"
 requires-python = ">=3.15"
 dependencies = [
     "boto3>=1.34",
