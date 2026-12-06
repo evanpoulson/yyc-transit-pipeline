@@ -3,7 +3,7 @@ name: yyc-transit-catcher-deploy CD
 on:
     push:
         branches: [ "main" ]
-        paths: [ "catcher/**", "pyproject.toml", "uv.lock", ".github/workflows/deploy-catcher.yml" ]
+        paths: [ "catcher/**", ".github/workflows/deploy-catcher.yml" ]
     workflow_dispatch:
 
 concurrency:
@@ -66,7 +66,7 @@ jobs:
           env:
             IMAGE: ${{ steps.image.outputs.image }}
           run: |
-            docker build --platform linux/arm64 -f catcher/Dockerfile -t "$IMAGE" .
+            docker build --platform linux/arm64 -t "$IMAGE" catcher
             docker push "$IMAGE"
 
         - name: Render task definition with new image

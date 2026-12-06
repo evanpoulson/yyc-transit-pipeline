@@ -13,8 +13,9 @@ from typing import ClassVar
 import pyarrow as pa
 import pyarrow.csv as pcsv
 import pyarrow.parquet as pq
-from base_loader import Loader
-from schemas import TRANSIT_SCHEDULE_SCHEMAS
+
+from loader.base_loader import Loader
+from loader.schemas import TRANSIT_SCHEDULE_SCHEMAS
 
 logger = logging.getLogger(__name__)
 
@@ -154,6 +155,12 @@ class TransitScheduleLoader(Loader):
                 for table_name, schema in self.table_schemas.items():
                     local_path = f"{tmpdir}/{table_name}.parquet"
                     rows = self._write_table(zf, table_name, schema, local_path)
+                    logger.info(
+                        "%s: wrote %d rows for %s",
+                        self.source_name,
+                        rows,
+                        table_name,
+                    )
                     total_rows += rows
 
             for table_name in self.table_schemas:
