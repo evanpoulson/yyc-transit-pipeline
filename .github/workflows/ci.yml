@@ -29,10 +29,12 @@ jobs:
       run: |
         uvx ruff==0.16.8 check .
     - name: Sync and test catcher
+      working-directory: catcher
       run: |
-        uv sync --project catcher --locked
-        uv run --project catcher pytest tests/catcher
+        uv sync --locked
+        uv run pytest
     - name: Sync and verify loader
+      working-directory: loader
       run: |
-        uv sync --project loader --locked
-        uv run --project loader python -m loader --help
+        uv sync --locked
+        uv run python -m loader --help
