@@ -45,10 +45,6 @@ class TransitScheduleLoader(Loader):
         )
 
         keys = self._get_raw_paths()
-        if not keys:
-            raise RuntimeError(
-                f"No raw keys discovered for {self.source_name} on {self.target_date}."
-            )
         logger.info(
             "%s: discovered %d raw objects for %s",
             self.source_name,
@@ -56,24 +52,29 @@ class TransitScheduleLoader(Loader):
             self.target_date,
         )
 
-        with TemporaryDirectory as tmpdir:
-            pass
+        if keys:
+            blob = self._get_raw_object(keys[-1])
+            with (
+                TemporaryDirectory() as tmpdir,
+                zipfile.ZipFile(io.BytesIO(blob)) as zf,
+            ):
+                pass
 
-        elapsed = time.monotonic() - start_time
-        # ru_maxrss is reported in bytes on macOS and KiB on Linux/Fargate.
-        ru_maxrss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-        peak_rss_mb = (
-            ru_maxrss / (1024 * 1024) if sys.platform == "darwin" else ru_maxrss / 1024
-        )
-        logger.info(
-            "%s: finished bronze load for %s in %.2fs "
-            "(discovered=%d, rows=%d, archived=%d, " 
-            "peak_rss=%.1fMB)",
-            self.source_name,
-            self.target_date,
-            elapsed,
-            len(keys),
-            total_rows,
-            archived_count,
-            peak_rss_mb,
-        )
+            elapsed = time.monotonic() - start_time
+            # ru_maxrss is reported in bytes on macOS and KiB on Linux/Fargate.
+            ru_maxrss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+            peak_rss_mb = (
+                ru_maxrss / (1024 * 1024) if sys.platform == "darwin" else ru_maxrss / 1024
+            )
+            logger.info(
+                "%s: finished bronze load for %s in %.2fs "
+                "(discovered=%d, rows=%d, archived=%d, " 
+                "peak_rss=%.1fMB)",
+                self.source_name,
+                self.target_date,
+                elapsed,
+                len(keys),
+                total_rows,
+                archived_count,
+                peak_rss_mb,
+            )
