@@ -155,6 +155,12 @@ class TransitScheduleLoader(Loader):
                 for table_name, schema in self.table_schemas.items():
                     local_path = f"{tmpdir}/{table_name}.parquet"
                     rows = self._write_table(zf, table_name, schema, local_path)
+                    logger.info(
+                        "%s: wrote %d rows for %s",
+                        self.source_name,
+                        rows,
+                        table_name,
+                    )
                     total_rows += rows
 
             for table_name in self.table_schemas:
