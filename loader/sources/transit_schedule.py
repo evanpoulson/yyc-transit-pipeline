@@ -4,6 +4,7 @@ import io
 import logging
 import resource
 import sys
+import tarfile
 import time
 import zipfile
 from tempfile import TemporaryDirectory
@@ -83,21 +84,38 @@ class TransitScheduleLoader(Loader):
         )
 
         if keys:
-            blob = self._get_raw_object(keys[-1])
             total_rows = 0
-            with (
-                TemporaryDirectory() as tmpdir,
-                zipfile.ZipFile(io.BytesIO(blob)) as zf,
-            ):
-                for table_name, schema in self.table_schemas.items():
-                    local_path = f"{tmpdir}/{table_name}.parquet"
-                    rows = self._write_table(zf, table_name, schema, local_path)
-                    total_rows += rows
+            archived_count = 0
+            latest_blob = b""
+
+            with TemporaryDirectory() as tmpdir:
+                archive_path = f"{tmpdir}/raw.tar.zst"
+                with tarfile.open(archive_path, "w:zst") as archive:
+                    for key in keys:
+                        raw = self._get_raw_object(key)
+                        # Archive raw bytes before parsing so corrupt zips stay recoverable.
+                        tarinfo = tarfile.TarInfo(name=key)
+                        tarinfo.size = len(raw)
+                        archive.addfile(tarinfo=tarinfo, fileobj=io.BytesIO(raw))
+                        archived_count += 1
+                        latest_blob = raw
+
+                self._upload_file(
+                    local_path=archive_path,
+                    key=self._build_key(layer="archive"),
+                    content_type="application/zstd",
+                )
+
+                with zipfile.ZipFile(io.BytesIO(latest_blob)) as zf:
+                    for table_name, schema in self.table_schemas.items():
+                        local_path = f"{tmpdir}/{table_name}.parquet"
+                        rows = self._write_table(zf, table_name, schema, local_path)
+                        total_rows += rows
 
                 for table_name in self.table_schemas:
                     self._upload_file(
-                        local_path = f"{tmpdir}/{table_name}.parquet",
-                        key = self._build_key(layer="bronze", table=table_name)
+                        local_path=f"{tmpdir}/{table_name}.parquet",
+                        key=self._build_key(layer="bronze", table=table_name),
                     )
 
             elapsed = time.monotonic() - start_time
