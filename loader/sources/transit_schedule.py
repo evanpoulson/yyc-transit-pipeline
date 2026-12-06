@@ -35,7 +35,7 @@ class TransitScheduleLoader(Loader):
     max_in_flight = 1
 
     @staticmethod
-    def write_table(
+    def _write_table(
         zf: zipfile.ZipFile,
         table_name: str,
         schema: pa.Schema,
@@ -84,11 +84,21 @@ class TransitScheduleLoader(Loader):
 
         if keys:
             blob = self._get_raw_object(keys[-1])
+            total_rows = 0
             with (
                 TemporaryDirectory() as tmpdir,
                 zipfile.ZipFile(io.BytesIO(blob)) as zf,
             ):
-                pass
+                for table_name, schema in self.table_schemas.items():
+                    local_path = f"{tmpdir}/{table_name}.parquet"
+                    rows = self._write_table(zf, table_name, schema, local_path)
+                    total_rows += rows
+
+                for table_name in self.table_schemas:
+                    self._upload_file(
+                        local_path = f"{tmpdir}/{table_name}.parquet",
+                        key = self._build_key(layer="bronze", table=table_name)
+                    )
 
             elapsed = time.monotonic() - start_time
             # ru_maxrss is reported in bytes on macOS and KiB on Linux/Fargate.
