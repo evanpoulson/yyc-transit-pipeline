@@ -2,7 +2,7 @@
 
 from google.transit import gtfs_realtime_pb2
 from gtfs_rt_loader import GtfsRtLoader
-from schemas import SCHEMAS
+from schemas import GTFS_RT_SCHEMAS
 
 
 class VehiclePositionsLoader(GtfsRtLoader):
@@ -24,7 +24,7 @@ class VehiclePositionsLoader(GtfsRtLoader):
 
     source_name = "vehicle_positions"
     source_path = f"raw/{source_name}/"
-    data_schema = SCHEMAS[source_name]
+    data_schema = GTFS_RT_SCHEMAS[source_name]
     row_group_size = 250_000
     max_in_flight = 16
 
