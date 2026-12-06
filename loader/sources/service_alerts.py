@@ -2,7 +2,7 @@
 
 from google.transit import gtfs_realtime_pb2
 from gtfs_rt_loader import GtfsRtLoader
-from schemas import SCHEMAS
+from schemas import GTFS_RT_SCHEMAS
 
 
 class ServiceAlertsLoader(GtfsRtLoader):
@@ -26,7 +26,7 @@ class ServiceAlertsLoader(GtfsRtLoader):
 
     source_name = "service_alerts"
     source_path = f"raw/{source_name}/"
-    data_schema = SCHEMAS[source_name]
+    data_schema = GTFS_RT_SCHEMAS[source_name]
     row_group_size = 100_000
     max_in_flight = 16
 

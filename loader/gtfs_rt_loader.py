@@ -17,7 +17,7 @@ import pyarrow.parquet as pq
 from base_loader import Loader
 from google.protobuf import message
 from google.transit import gtfs_realtime_pb2
-from schemas import SCHEMAS
+from schemas import GTFS_RT_SCHEMAS
 
 logger = logging.getLogger(__name__)
 
@@ -56,7 +56,7 @@ class GtfsRtLoader(Loader):
     @property
     def capture_log_schema(self) -> pa.Schema:
         """Explicit PyArrow schema for the shared ``capture_log`` audit table."""
-        return SCHEMAS["capture_log"]
+        return GTFS_RT_SCHEMAS["capture_log"]
 
     @abstractmethod
     def _append_entity(
