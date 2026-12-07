@@ -33,8 +33,9 @@ jobs:
       run: |
         uv sync --locked
         uv run pytest
-    - name: Sync and verify loader
+    - name: Sync and test loader
       working-directory: loader
       run: |
         uv sync --locked
+        uv run pytest
         uv run python -m loader --help
