@@ -21,6 +21,17 @@ resource "aws_cloudwatch_log_group" "catcher" {
   retention_in_days = 90
 }
 
+resource "aws_ssm_parameter" "catcher_image_tag" {
+  name        = "/yyc-transit/catcher/image-tag"
+  description = "Currently deployed ECR image tag for catcher (updated by CD)."
+  type        = "String"
+  value       = var.catcher_initial_image_tag
+
+  lifecycle {
+    ignore_changes = [value]
+  }
+}
+
 resource "aws_ecs_task_definition" "catcher" {
   family                   = "yyc-transit-catcher"
   network_mode             = "awsvpc"
@@ -39,7 +50,7 @@ resource "aws_ecs_task_definition" "catcher" {
   container_definitions = jsonencode([
     {
       name      = "catcher"
-      image     = "${aws_ecr_repository.catcher.repository_url}:${var.catcher_image_tag}"
+      image     = "${aws_ecr_repository.catcher.repository_url}:${aws_ssm_parameter.catcher_image_tag.value}"
       essential = true
       environment = [
         {

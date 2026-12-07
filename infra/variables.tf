@@ -16,16 +16,16 @@ variable "github_oidc_sub" {
   default     = "repo:evanpoulson@109011511/yyc-transit-pipeline@1344208991:ref:refs/heads/main"
 }
 
-variable "catcher_image_tag" {
-  description = "ECR image tag for the catcher task definition."
+variable "catcher_initial_image_tag" {
+  description = "Initial ECR image tag seeded into SSM for catcher (subsequently updated by CD)."
   type        = string
   default     = "9bbbf29"
 }
 
-variable "loader_image_tag" {
-  description = "ECR image tag for the loader task definition."
+variable "loader_initial_image_tag" {
+  description = "Initial ECR image tag seeded into SSM for loader (subsequently updated by CD)."
   type        = string
-  default     = "placeholder"
+  default     = "bench-1"
 }
 
 variable "loader_cpu" {
