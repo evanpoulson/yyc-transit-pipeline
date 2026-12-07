@@ -95,24 +95,13 @@ resource "aws_iam_role_policy" "github_deploy" {
         Resource = aws_ecs_service.catcher.id
       },
       {
-        Sid    = "UpdateLoaderSchedules"
+        Sid    = "UpdateImageTagParameters"
         Effect = "Allow"
-        Action = [
-          "scheduler:GetSchedule",
-          "scheduler:UpdateSchedule",
+        Action = "ssm:PutParameter"
+        Resource = [
+          aws_ssm_parameter.catcher_image_tag.arn,
+          aws_ssm_parameter.loader_image_tag.arn,
         ]
-        Resource = "arn:aws:scheduler:${var.aws_region}:${data.aws_caller_identity.current.account_id}:schedule/${aws_scheduler_schedule_group.main.name}/yyc-transit-loader-*"
-      },
-      {
-        Sid      = "PassSchedulerRole"
-        Effect   = "Allow"
-        Action   = "iam:PassRole"
-        Resource = aws_iam_role.loader_scheduler.arn
-        Condition = {
-          StringEquals = {
-            "iam:PassedToService" = "scheduler.amazonaws.com"
-          }
-        }
       },
     ]
   })

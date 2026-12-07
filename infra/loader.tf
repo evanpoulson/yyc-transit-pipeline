@@ -30,6 +30,17 @@ resource "aws_cloudwatch_log_group" "loader" {
   retention_in_days = 90
 }
 
+resource "aws_ssm_parameter" "loader_image_tag" {
+  name        = "/yyc-transit/loader/image-tag"
+  description = "Currently deployed ECR image tag for loader (updated by CD)."
+  type        = "String"
+  value       = var.loader_initial_image_tag
+
+  lifecycle {
+    ignore_changes = [value]
+  }
+}
+
 resource "aws_ecs_task_definition" "loader" {
   family                   = "yyc-transit-loader"
   network_mode             = "awsvpc"
@@ -48,7 +59,7 @@ resource "aws_ecs_task_definition" "loader" {
   container_definitions = jsonencode([
     {
       name      = "loader"
-      image     = "${aws_ecr_repository.loader.repository_url}:${var.loader_image_tag}"
+      image     = "${aws_ecr_repository.loader.repository_url}:${aws_ssm_parameter.loader_image_tag.value}"
       essential = true
       environment = [
         {
