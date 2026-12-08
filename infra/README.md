@@ -12,7 +12,7 @@ State is stored in a dedicated, versioned, encrypted S3 bucket (`yyc-transit-tfs
 |---|---|
 | [`versions.tf`](versions.tf) | Terraform & AWS provider version constraints, S3 backend configuration. |
 | [`variables.tf`](variables.tf) | Region, bucket name, GitHub OIDC subject, Fargate sizing, schedule toggle, shared ECR lifecycle policy. |
-| [`storage.tf`](storage.tf) | S3 data-lake bucket (`prevent_destroy = true`), versioning, AES256 encryption, public access block. |
+| [`storage.tf`](storage.tf) | S3 data-lake bucket (`prevent_destroy = true`), versioning, AES256 encryption, public access block, lifecycle rules (`raw/` expiry, `archive/` Deep Archive transition). |
 | [`ecs.tf`](ecs.tf) | Default VPC/subnet data lookups, `yyc-transit-ecs-sg` security group, `yyc-transit` ECS cluster & capacity providers, `yyc-transit` EventBridge schedule group. |
 | [`iam.tf`](iam.tf) | GitHub OIDC provider, `yyc-transit-github-deploy` role, `yyc-transit-ecs-executor`, `yyc-transit-catcher-runner`, `yyc-transit-loader-runner`, `yyc-transit-loader-scheduler`. |
 | [`catcher.tf`](catcher.tf) | `yyc-transit/catcher` ECR repo + lifecycle policy, `/yyc-transit/catcher` log group, `/yyc-transit/catcher/image-tag` SSM parameter, `yyc-transit-catcher` task definition & ECS service. |
