@@ -43,7 +43,7 @@ variable "loader_memory" {
 variable "loader_schedules_enabled" {
   description = "Whether the nightly EventBridge schedules for the loaders are enabled."
   type        = bool
-  default     = false
+  default     = true
 }
 
 locals {
