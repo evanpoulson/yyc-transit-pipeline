@@ -46,9 +46,9 @@ flowchart LR
 - Streams downloads through a bounded sliding window (`max_in_flight`), archives all raw bytes to `archive/.../raw.tar.zst` before decoding, and flushes explicitly typed Arrow `RecordBatch`es to zstd-compressed Parquet in bounded row groups.
 
 ### 3. Storage layers (S3)
-- **`raw/`**: Immutable per-snapshot captures written by `catcher` (`raw/<source>/YYYY/MM/DD/HH/<source>_<epoch>.<ext>`).
-- **`bronze/`**: Explicitly typed, zstd-compressed daily Parquet partitions (`bronze/<source>/<table>/date=YYYY-MM-DD/<table>.parquet`), plus `capture_log` for GTFS-RT feeds.
-- **`archive/`**: Daily zstd-compressed tarballs of all unmodified raw snapshots (`archive/<source>/date=YYYY-MM-DD/raw.tar.zst`), enabling full replay or forensics on corrupt upstream payloads.
+- **`raw/`**: Immutable per-snapshot captures written by `catcher` (`raw/<source>/YYYY/MM/DD/HH/<source>_<epoch>.<ext>`). Expired by S3 Lifecycle after 7 days (noncurrent versions after 1 day).
+- **`bronze/`**: Explicitly typed, zstd-compressed daily Parquet partitions (`bronze/<source>/<table>/date=YYYY-MM-DD/<table>.parquet`), plus `capture_log` for GTFS-RT feeds. Kept in S3 Standard (overwritten noncurrent versions expire after 30 days).
+- **`archive/`**: Daily zstd-compressed tarballs of all unmodified raw snapshots (`archive/<source>/date=YYYY-MM-DD/raw.tar.zst`), enabling full replay or forensics on corrupt upstream payloads. Transitioned to S3 Glacier Deep Archive after 7 days (objects ≥ 128 KB).
 - **`silver/` / `gold/`** *(planned)*: Downstream dbt/DuckDB transformations and analytics.
 
 ## Fargate right-sizing & benchmarks
