@@ -1,0 +1,12 @@
+# Exclude everything
+*
+
+# Runtime project files and source
+!pyproject.toml
+!uv.lock
+!src/
+
+# Never include caches or OS files
+**/__pycache__
+**/*.py[cod]
+**/.DS_Store

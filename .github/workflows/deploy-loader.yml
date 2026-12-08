@@ -1,0 +1,110 @@
+name: yyc-transit-loader-deploy CD
+
+on:
+  push:
+    branches: [ "main" ]
+    paths: [ "loader/**", ".github/workflows/deploy-loader.yml" ]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-loader
+  cancel-in-progress: false
+
+permissions:
+  id-token: write # OIDC token for assuming the AWS role
+  contents: read
+
+env:
+  AWS_REGION: ca-central-1
+  ECR_REPOSITORY: yyc-transit/loader
+  TASK_FAMILY: yyc-transit-loader
+  CONTAINER_NAME: loader
+  IMAGE_TAG_PARAM: /yyc-transit/loader/image-tag
+
+jobs:
+  deploy:
+    # Native ARM runner, so the image matches the task's ARM64 runtime platform without QEMU.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::860574615377:role/yyc-transit-github-deploy
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Log in to Amazon ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      # Tags are immutable in ECR, so a re-run for a commit whose image was
+      # already pushed skips the build instead of failing on the push.
+      - name: Check for an existing image
+        id: image
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          TAG="${GITHUB_SHA::7}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "image=$REGISTRY/$ECR_REPOSITORY:$TAG" >> "$GITHUB_OUTPUT"
+          if out=$(aws ecr describe-images --repository-name "$ECR_REPOSITORY" --image-ids imageTag="$TAG" 2>&1); then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Image $TAG already in ECR, skipping the build"
+          elif grep -q ImageNotFoundException <<< "$out"; then
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "$out"
+            exit 1
+          fi
+
+      - name: Build and push image
+        if: steps.image.outputs.exists == 'false'
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+        run: |
+          docker build --platform linux/arm64 -t "$IMAGE" loader
+          docker push "$IMAGE"
+
+      # Pull the latest Terraform-managed task definition from AWS so CPU,
+      # memory, env vars, roles, and log config stay owned by infra/.
+      - name: Fetch current task definition
+        run: |
+          aws ecs describe-task-definition \
+            --task-definition "$TASK_FAMILY" \
+            --query taskDefinition \
+            | jq 'del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy, .deregisteredAt)' \
+            > task-definition.json
+
+      - name: Render task definition with new image
+        id: render
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: task-definition.json
+          container-name: ${{ env.CONTAINER_NAME }}
+          image: ${{ steps.image.outputs.image }}
+
+      # EventBridge schedules target the unversioned family ARN, so registering
+      # a new revision automatically updates the next scheduled run.
+      - name: Register new task definition revision
+        env:
+          TASK_DEF_FILE: ${{ steps.render.outputs.task-definition }}
+        run: |
+          TASK_DEF_ARN=$(aws ecs register-task-definition \
+            --cli-input-json "file://$TASK_DEF_FILE" \
+            --query 'taskDefinition.taskDefinitionArn' \
+            --output text)
+          echo "Registered $TASK_DEF_ARN"
+
+      # Record the deployed image tag in SSM so future Terraform applies keep it.
+      - name: Record deployed image tag in SSM
+        env:
+          TAG: ${{ steps.image.outputs.tag }}
+        run: |
+          aws ssm put-parameter \
+            --name "$IMAGE_TAG_PARAM" \
+            --value "$TAG" \
+            --type String \
+            --overwrite

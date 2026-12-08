@@ -1,63 +1,66 @@
 # YYC Transit Pipeline
 
-A data pipeline that captures Calgary Transit's real-time GTFS-RT feeds,
-archives every snapshot immutably, and analyzes how the city's arrival
-predictions compare to when buses actually show up.
+A data pipeline that captures Calgary Transit's GTFS-RT and GTFS Static feeds, archives every raw snapshot immutably, and loads explicitly typed bronze Parquet tables in S3 to measure arrival-prediction accuracy and build better arrival predictors.
 
 ## Why
 
-Calgary Transit publishes live arrival predictions that riders rely on, but
-nobody publicly measures how accurate they are, where they're worst, or
-whether some routes and areas are served better than others. This project
-captures the raw feed over time and answers that question, while building a
-more accurate arrival-time predictor.
+Calgary Transit publishes live arrival predictions that riders rely on every day, but nobody publicly measures how accurate those predictions are, which routes or times of day degrade most, or how live feeds compare to published schedules. This pipeline continuously captures the feeds into an S3 lakehouse so those questions can be answered reliably over time.
 
-## Architecture (in progress)
+## Architecture
 
-- **catcher/**: always-on service polling the GTFS-RT feeds every 20s and
-  writing raw, immutable snapshots to S3. Never drops a fetched snapshot; a
-  bad payload is retried for a clean copy at capture time and stored anyway if
-  none arrives.
-- **compactor/**: batch job that rolls a day of raw snapshots into one
-  sorted, typed Parquet file per feed, with each day's completeness and
-  quality metrics stamped into the Parquet footer.
-- **dbt/**: transformations and data-quality tests. *(planned)*
-- **dashboard/**: accuracy report and live map. *(planned)*
-- **infra/**: Terraform for all AWS resources. *(planned)*
-
-## Data flow
-
-GTFS-RT feeds -> catcher -> S3 (raw) -> compactor -> S3 (curated) -> analysis
-
-## Status
-
-Early development. The catcher runs in production on EC2. The compactor
-produces the curated layer for every day collected so far, run by hand from a
-laptop; deploying and scheduling it is next, then the dbt transformations.
-
-## Tech
-
-Python, AWS (S3, EC2), DuckDB, PyArrow, dbt, Dagster, Terraform.
-
-## Running
-
-Both services are packages run with `-m` from the repo root, so `config.py`
-resolves the same way for either:
-
-```
-python -m catcher
-python -m compactor --day YYYY-MM-DD
+```text
+Calgary Open Data (GTFS-RT + GTFS Static)
+  │
+  ▼
+catcher/ (ECS Fargate service, 24/7)
+  │  writes immutable raw snapshots (.pb / .zip)
+  ▼
+S3 raw/
+  │
+  ▼
+loader/ (4 nightly ECS Fargate tasks @ 00:15 UTC via EventBridge Scheduler)
+  ├──► S3 bronze/   (zstd-compressed, explicitly typed Parquet + capture_log)
+  └──► S3 archive/  (daily raw.tar.zst bundles of unmodified raw bytes)
 ```
 
-## Testing
+### Repository layout
 
-Tests live under `tests/`, one folder per component. Install the dev
-dependencies and run the suite from the repo root:
+| Path | Role |
+|---|---|
+| [`catcher/`](catcher/README.md) | Always-on ingestion service polling 3 GTFS-RT feeds (every 5s) + GTFS Static schedules (every 24h) into S3 `raw/`. |
+| [`loader/`](loader/README.md) | Streaming daily batch CLI (`--source`, `--date`) converting `raw/` into `bronze/` Parquet and `archive/` `.tar.zst` tarballs. |
+| [`infra/`](infra/README.md) | Terraform managing all AWS resources (S3, ECR, ECS, EventBridge Scheduler, IAM, SSM, CloudWatch/SNS) with S3 remote state. |
+| [`docs/`](docs/) | Architecture, data contracts, CI/CD & deployment guide, and operational runbooks. |
+| `silver/` / `dbt/` / `dashboard/` | Downstream transformations, quality tests, and accuracy reporting *(planned)*. |
 
+## Tech stack
+
+- **Runtime & Packaging**: Python 3.15, standalone `src/` packages managed per component with `uv` (no workspace coupling), PyArrow, `boto3`, `gtfs-realtime-bindings`.
+- **Infrastructure & Compute**: AWS ECS Fargate (ARM64), EventBridge Scheduler, S3, ECR, SSM Parameter Store, CloudWatch Logs/Alarms, SNS, Terraform (S3 remote state + native lockfile).
+- **CI/CD**: GitHub Actions (parallel `lint`, `test-catcher`, `test-loader`, `validate-infra` jobs + OIDC-authenticated ARM64 Docker CD workflows).
+
+## Local development
+
+Each component is a self-contained directory with its own `pyproject.toml`, `uv.lock`, `.venv`, `Dockerfile`, `.dockerignore`, and `tests/`.
+
+```bash
+# Catcher tests
+cd catcher && uv sync && uv run pytest
+
+# Loader tests & CLI help
+cd loader && uv sync && uv run pytest
+cd loader && uv run python -m loader --help
+
+# Repo-wide linting (Ruff)
+uvx ruff==0.16.8 check .
+
+# Terraform dry-run plan
+terraform -chdir=infra plan
 ```
-uv sync --all-packages
-uv run pytest
-```
 
-The catcher suite is complete; compactor tests are next. See `tests/README.md`
-for the layout.
+## Documentation
+
+- [Architecture & Fargate sizing](docs/architecture.md)
+- [Bronze & Archive data contracts](docs/data-contracts.md)
+- [CI/CD & deployment workflow](docs/deployment.md)
+- [Operational runbooks](docs/runbooks.md)
