@@ -72,6 +72,10 @@ aws ecs describe-services \
 
 - **`catcher-error-alarm`**: 10+ `ERROR` log lines in 5 minutes (typically sustained Calgary Open Data 5xx or S3 write failure). Check `/yyc-transit/catcher` for tracebacks; the catcher retries automatically every `delay` seconds.
 - **`catcher-silent-alarm`**: Zero log events in 5 minutes (task crashed, OOM-killed, or hung). Check stopped tasks on cluster `yyc-transit` for `stoppedReason` / `exitCode`.
+- **`yyc-transit-loader-task-failed` (EventBridge → SNS)**: Fires immediately when any `yyc-transit-loader` task exits non-zero (Python exception, OOM `exitCode = 137`, missing raw GTFS-RT keys) or fails to start (`TaskFailedToStart`). Inspect `/yyc-transit/loader` for the task ID included in the alert, then backfill the date via Section 1.
+- **`loader-scheduler-dropped-alarm`**: EventBridge Scheduler failed to invoke `ecs:RunTask` for one or more nightly schedules (IAM, subnet, or task-definition error). Verify schedules in group `yyc-transit` and backfill any missed feeds.
+- **`loader-missing-run-alarm`**: Zero loader completions across 25 consecutive hours (auto-silenced when `loader_schedules_enabled = false`). Check EventBridge Scheduler state and `/yyc-transit/loader`.
+- **`loader-empty-output-alarm`**: A GTFS-RT loader exited `0` but skipped uploading `data.parquet` (0 rows decoded) or `raw.tar.zst` (0 objects downloaded). Inspect `capture_log.parquet` (Section 3) to distinguish an upstream empty-feed outage from a parser regression.
 
 ---
 

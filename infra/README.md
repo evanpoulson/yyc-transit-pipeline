@@ -17,7 +17,7 @@ State is stored in a dedicated, versioned, encrypted S3 bucket (`yyc-transit-tfs
 | [`iam.tf`](iam.tf) | GitHub OIDC provider, `yyc-transit-github-deploy` role, `yyc-transit-ecs-executor`, `yyc-transit-catcher-runner`, `yyc-transit-loader-runner`, `yyc-transit-loader-scheduler`. |
 | [`catcher.tf`](catcher.tf) | `yyc-transit/catcher` ECR repo + lifecycle policy, `/yyc-transit/catcher` log group, `/yyc-transit/catcher/image-tag` SSM parameter, `yyc-transit-catcher` task definition & ECS service. |
 | [`loader.tf`](loader.tf) | `yyc-transit/loader` ECR repo + lifecycle policy, `/yyc-transit/loader` log group, `/yyc-transit/loader/image-tag` SSM parameter, `yyc-transit-loader` task definition, and 4 daily `00:15 UTC` EventBridge schedules. |
-| [`alerts.tf`](alerts.tf) | `yyc-transit-alerts` SNS topic, `catcher-errors` log metric filter, `catcher-error-alarm`, `catcher-silent-alarm`. |
+| [`alerts.tf`](alerts.tf) | `yyc-transit-alerts` SNS topic + policy, catcher CloudWatch alarms (`catcher-error-alarm`, `catcher-silent-alarm`), loader failure EventBridge rule (`yyc-transit-loader-task-failed`), and loader CloudWatch alarms (`loader-scheduler-dropped-alarm`, `loader-missing-run-alarm`, `loader-empty-output-alarm`). |
 | [`outputs.tf`](outputs.tf) | Bucket name, cluster name, ECR URLs, loader task definition family ARN, and schedule ARNs. |
 
 ## Usage
