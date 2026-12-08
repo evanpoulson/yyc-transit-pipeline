@@ -3,16 +3,15 @@
 ## Branching workflow
 
 ```text
-feat/<topic>  ──(PR + CI)──►  dev  ──(PR + CI)──►  main  ──(CD)──►  AWS (ECR + ECS + SSM)
+feat/<topic>  ──(PR + CI)──►  main  ──(CD)──►  AWS (ECR + ECS + SSM)
 ```
 
-- All feature work branches off `dev` using `feat/*`.
-- Feature branches merge into `dev` via pull request once all CI checks pass.
-- Production releases merge `dev` into `main` via pull request, triggering path-scoped CD workflows.
+- All feature work branches directly off `main` (e.g., `feat/*`).
+- Feature branches merge into `main` via pull request once all CI checks pass, triggering path-scoped CD workflows.
 
 ## Continuous Integration ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml))
 
-Runs on pushes to `dev` / `feat/**` and on pull requests targeting `dev` / `main`. Executes four independent parallel jobs:
+Runs on pushes to every branch and on pull requests targeting `main`. Executes four independent parallel jobs:
 
 | Job | What it checks |
 |---|---|
@@ -37,10 +36,10 @@ Both CD workflows run on native ARM64 runners (`ubuntu-24.04-arm`), authenticate
      - **`deploy-loader.yml`** registers the new `yyc-transit-loader` revision; all 4 EventBridge schedules target `arn_without_revision` and automatically run the latest revision on the next `00:15 UTC` trigger.
   5. Writes the verified SHA to AWS SSM Parameter Store (`/yyc-transit/catcher/image-tag` or `/yyc-transit/loader/image-tag`). Because `infra/` reads those SSM parameters, future `terraform apply` runs automatically keep the live deployed image without manual `-var` flags.
 
-## Enabling nightly loader schedules
+## Managing nightly loader schedules
 
-Loader schedules start `DISABLED` (`loader_schedules_enabled = false` in [`infra/variables.tf`](../infra/variables.tf)) and are never toggled by app CD. After merging `dev` -> `main` and confirming `deploy-loader.yml` succeeded:
+Loader schedules are controlled by `loader_schedules_enabled` in [`infra/variables.tf`](../infra/variables.tf) (currently `true`) and are never toggled by app CD. To pause or resume all four `00:15 UTC` schedules:
 
-1. Set `loader_schedules_enabled = true` in [`infra/variables.tf`](../infra/variables.tf).
+1. Toggle `loader_schedules_enabled` in [`infra/variables.tf`](../infra/variables.tf).
 2. Run `terraform -chdir=infra plan` and `terraform -chdir=infra apply`.
-3. Commit and merge that change so Git and AWS stay in sync.
+3. Commit and merge that change to `main` so Git and AWS stay in sync.
