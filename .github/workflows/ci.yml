@@ -2,9 +2,8 @@ name: yyc-transit-pipeline CI
 
 on:
   push:
-    branches: [ "dev", "feat/**" ]
   pull_request:
-    branches: [ "main", "dev" ]
+    branches: [ "main" ]
 
 permissions:
   contents: read
